@@ -50,7 +50,7 @@ def login(
         raise _credentials_error()
 
     access_token = create_access_token(
-        data={"sub": user.email},
+        data={"sub": str(user.id)},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
     set_auth_cookie(response, access_token)
@@ -73,7 +73,7 @@ def login_for_access_token(
         raise _credentials_error()
 
     access_token = create_access_token(
-        data={"sub": user.email},
+        data={"sub": str(user.id)},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
     return {"access_token": access_token, "token_type": "bearer"}
