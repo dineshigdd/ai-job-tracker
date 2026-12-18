@@ -63,7 +63,7 @@ class TestCalculateMatchScore:
     def test_empty_body_uses_the_active_resume(self, client, scored_job, active_resume):
         """Scoring the job you are looking at against the resume you already uploaded
         is the common case, so it must not require a body at all."""
-        response = client.post(f"/jobs/{scored_job.id}/match-score")
+        response = client.post(f"api/jobs/{scored_job.id}/match-score")
 
         assert response.status_code == status.HTTP_200_OK, response.text
         data = response.json()
@@ -86,7 +86,7 @@ class TestCalculateMatchScore:
         db_session.refresh(other)
 
         response = client.post(
-            f"/jobs/{scored_job.id}/match-score", json={"resume_id": str(other.id)}
+            f"api/jobs/{scored_job.id}/match-score", json={"resume_id": str(other.id)}
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -96,14 +96,14 @@ class TestCalculateMatchScore:
                                            active_resume):
         assert scored_job.match_score is None
 
-        data = client.post(f"/jobs/{scored_job.id}/match-score").json()
+        data = client.post(f"api/jobs/{scored_job.id}/match-score").json()
 
         db_session.refresh(scored_job)
         assert scored_job.match_score == data["match_score"]
 
     def test_returns_200_not_201(self, client, scored_job, active_resume):
         """§5.1: this updates an existing job, it does not create a resource."""
-        response = client.post(f"/jobs/{scored_job.id}/match-score")
+        response = client.post(f"api/jobs/{scored_job.id}/match-score")
         assert response.status_code == status.HTTP_200_OK
 
     def test_missing_job_description_falls_back_to_the_title(
@@ -122,7 +122,7 @@ class TestCalculateMatchScore:
         db_session.commit()
         db_session.refresh(job)
 
-        response = client.post(f"/jobs/{job.id}/match-score")
+        response = client.post(f"api/jobs/{job.id}/match-score")
 
         assert response.status_code == status.HTTP_200_OK, response.text
         data = response.json()
@@ -136,7 +136,7 @@ class TestGetMatchScore:
     """GET /jobs/{job_id}/match-score"""
 
     def test_returns_the_breakdown(self, client, scored_job, active_resume):
-        response = client.get(f"/jobs/{scored_job.id}/match-score")
+        response = client.get(f"api/jobs/{scored_job.id}/match-score")
 
         assert response.status_code == status.HTTP_200_OK, response.text
         breakdown = response.json()["breakdown"]
@@ -146,21 +146,21 @@ class TestGetMatchScore:
 
     def test_does_not_write(self, client, db_session, scored_job, active_resume):
         """GET previews; only POST commits."""
-        client.get(f"/jobs/{scored_job.id}/match-score")
+        client.get(f"api/jobs/{scored_job.id}/match-score")
 
         db_session.refresh(scored_job)
         assert scored_job.match_score is None
 
     def test_resume_id_query_parameter(self, client, scored_job, active_resume):
         response = client.get(
-            f"/jobs/{scored_job.id}/match-score?resume_id={active_resume.id}"
+            f"api/jobs/{scored_job.id}/match-score?resume_id={active_resume.id}"
         )
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["resume_id"] == str(active_resume.id)
 
     def test_repeated_calls_agree(self, client, scored_job, active_resume):
-        first = client.get(f"/jobs/{scored_job.id}/match-score").json()
-        second = client.get(f"/jobs/{scored_job.id}/match-score").json()
+        first = client.get(f"api/jobs/{scored_job.id}/match-score").json()
+        second = client.get(f"api/jobs/{scored_job.id}/match-score").json()
 
         first.pop("calculated_at")
         second.pop("calculated_at")
@@ -171,23 +171,23 @@ class TestMatchScoreErrors:
     """§5.5 error contract."""
 
     def test_no_resume_is_400(self, client, scored_job):
-        response = client.post(f"/jobs/{scored_job.id}/match-score")
+        response = client.post(f"api/jobs/{scored_job.id}/match-score")
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert "resume" in response.json()["detail"].lower()
 
     def test_unknown_job_is_404(self, client, active_resume):
-        response = client.post(f"/jobs/{uuid4()}/match-score")
+        response = client.post(f"api/jobs/{uuid4()}/match-score")
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_unknown_resume_id_is_404(self, client, scored_job, active_resume):
         response = client.post(
-            f"/jobs/{scored_job.id}/match-score", json={"resume_id": str(uuid4())}
+            f"api/jobs/{scored_job.id}/match-score", json={"resume_id": str(uuid4())}
         )
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_malformed_job_id_is_422(self, client, active_resume):
-        response = client.post("/jobs/not-a-uuid/match-score")
+        response = client.post(f"api/jobs/not-a-uuid/match-score")
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
     def test_other_users_job_is_404_not_403(self, client, db_session, active_resume):
@@ -211,8 +211,8 @@ class TestMatchScoreErrors:
         db_session.commit()
         db_session.refresh(job)
 
-        assert client.post(f"/jobs/{job.id}/match-score").status_code == 404
-        assert client.get(f"/jobs/{job.id}/match-score").status_code == 404
+        assert client.post(f"api/jobs/{job.id}/match-score").status_code == 404
+        assert client.get(f"api/jobs/{job.id}/match-score").status_code == 404
 
     def test_other_users_resume_is_404(self, client, db_session, scored_job,
                                        active_resume):
@@ -232,7 +232,7 @@ class TestMatchScoreErrors:
         db_session.refresh(their_resume)
 
         response = client.post(
-            f"/jobs/{scored_job.id}/match-score",
+            f"api/jobs/{scored_job.id}/match-score",
             json={"resume_id": str(their_resume.id)},
         )
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -241,7 +241,7 @@ class TestMatchScoreErrors:
 class TestMatchScoreResponseShape:
     def test_internal_fields_are_not_exposed(self, client, scored_job, active_resume):
         """Component weights and parsed year figures are implementation detail."""
-        breakdown = client.post(f"/jobs/{scored_job.id}/match-score").json()["breakdown"]
+        breakdown = client.post(f"api/jobs/{scored_job.id}/match-score").json()["breakdown"]
 
         for component in breakdown.values():
             assert "weight" not in component
@@ -253,7 +253,7 @@ class TestMatchScoreResponseShape:
     ):
         """`resume_version` is the content hash, so a stored score can be checked for
         staleness without diffing the text."""
-        data = client.post(f"/jobs/{scored_job.id}/match-score").json()
+        data = client.post(f"api/jobs/{scored_job.id}/match-score").json()
 
         assert data["resume_version"] == active_resume.content_hash
         assert data["resume_filename"] == "cv.pdf"
@@ -272,7 +272,7 @@ class TestMatchScoreResponseShape:
         db_session.commit()
         db_session.refresh(job)
 
-        breakdown = client.get(f"/jobs/{job.id}/match-score").json()["breakdown"]
+        breakdown = client.get(f"api/jobs/{job.id}/match-score").json()["breakdown"]
 
         # No soft skills stated in the posting, so the component is excluded entirely
         assert breakdown["soft_skills"]["available"] is False
@@ -293,27 +293,27 @@ class TestScoreRangeFilter:
         db_session.commit()
 
     def test_min_score(self, client, jobs_with_scores):
-        items = client.get("/jobs/?min_score=70").json()["items"]
+        items = client.get("api/jobs/?min_score=70").json()["items"]
         assert [j["company_name"] for j in items] == ["High"]
 
     def test_max_score(self, client, jobs_with_scores):
-        items = client.get("/jobs/?max_score=70").json()["items"]
+        items = client.get("api/jobs/?max_score=70").json()["items"]
         assert [j["company_name"] for j in items] == ["Middle"]
 
     def test_range(self, client, jobs_with_scores):
-        items = client.get("/jobs/?min_score=50&max_score=80").json()["items"]
+        items = client.get("api/jobs/?min_score=50&max_score=80").json()["items"]
         assert [j["company_name"] for j in items] == ["Middle"]
 
     def test_unscored_jobs_are_excluded(self, client, jobs_with_scores):
         """"Not yet scored" is not the same as "scored badly"."""
-        items = client.get("/jobs/?min_score=0").json()["items"]
+        items = client.get("api/jobs/?min_score=0").json()["items"]
         assert "Unscored" not in [j["company_name"] for j in items]
 
     def test_no_filter_returns_everything(self, client, jobs_with_scores):
-        assert client.get("/jobs/").json()["total"] == 3
+        assert client.get("api/jobs/").json()["total"] == 3
 
     def test_total_reflects_the_filter(self, client, jobs_with_scores):
-        assert client.get("/jobs/?min_score=70").json()["total"] == 1
+        assert client.get("api/jobs/?min_score=70").json()["total"] == 1
 
     def test_combines_with_other_filters(self, client, db_session, test_user,
                                          jobs_with_scores):
@@ -323,9 +323,9 @@ class TestScoreRangeFilter:
         ))
         db_session.commit()
 
-        items = client.get("/jobs/?min_score=70&status=Applied").json()["items"]
+        items = client.get("api/jobs/?min_score=70&status=Applied").json()["items"]
         assert [j["job_title"] for j in items] == ["High"]
 
     @pytest.mark.parametrize("query", ["min_score=101", "min_score=-1", "max_score=101"])
     def test_out_of_range_is_422(self, client, query):
-        assert client.get(f"/jobs/?{query}").status_code == 422
+        assert client.get(f"api/jobs/?{query}").status_code == 422

@@ -144,11 +144,11 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme), db: Session 
     except JWTError:
         raise unauthorized("Could not validate credentials")
 
-    email: Optional[str] = payload.get("sub")
-    if email is None:
+    user_id: Optional[str] = payload.get("sub")
+    if user_id is None:
         raise unauthorized("Could not validate credentials")
 
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(User.id == user_id).first()
     if user is None:
         raise unauthorized("Could not validate credentials")
     return user
