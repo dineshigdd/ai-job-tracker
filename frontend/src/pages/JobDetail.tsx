@@ -19,7 +19,7 @@ const JobDetail: React.FC = () => {
     const fetchJobDetail = async () => {
       if (!id) return;
       try {
-        const data = await JobAPI.getJobApplicationById(id);
+        const data = await JobAPI.getJobApplicationById(id);        
         setJob(data);
         setSelectedStatus(data.status);
       } catch (error) {
@@ -195,12 +195,34 @@ const JobDetail: React.FC = () => {
           Application Details:
         </h3>
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2 text-sm text-slate-700">
+          {job.company_location && (
+            <p>
+              <span className="font-semibold">Location:</span> {job.company_location}
+            </p>
+          )}
+          {job.salary && (
+            <p>
+              <span className="font-semibold">Salary:</span> {job.salary}
+            </p>
+          )}
+          {job.applied_date && (
+            <p>
+              <span className="font-semibold">Applied Date:</span>{" "}
+              {new Date(job.applied_date).toLocaleDateString()}
+            </p>
+          )}
           <p>
             <span className="font-semibold">Interview Date:</span>{" "}
             {job.interview_date
               ? new Date(job.interview_date).toLocaleDateString()
               : "Not scheduled"}
           </p>
+          {job.offer_date && (
+            <p>
+              <span className="font-semibold">Offer Date:</span>{" "}
+              {new Date(job.offer_date).toLocaleDateString()}
+            </p>
+          )}
           <p>
             <span className="font-semibold">Created At:</span>{" "}
             {job.created_at ? new Date(job.created_at).toLocaleDateString() : "N/A"}

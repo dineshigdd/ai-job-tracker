@@ -44,6 +44,23 @@ COMPANIES = [
     ("Canva", "Backend Engineer"), ("Miro", "Platform Engineer"),
 ]
 
+LOCATIONS = [
+    "Remote", "Remote (US)", "San Francisco, CA", "New York, NY", "Seattle, WA",
+    "Austin, TX", "London, UK", "Berlin, Germany", "Toronto, Canada", "Sydney, Australia",
+]
+
+
+def sample_location_and_salary(company, title):
+    """Deterministic per job, and drawn from its own Random so adding these fields
+    does not shift the numbers the main seed RNG produces for everything else."""
+    r = random.Random(f"{company}|{title}")
+    low = r.randrange(90, 170, 10)
+    location = r.choice(LOCATIONS)
+    # Some postings omit pay, so the "optional" path stays represented in seed data
+    salary = f"${low}k - ${low + r.randrange(20, 50, 10)}k" if r.random() < 0.7 else None
+    return location, salary
+
+
 DESCRIPTION = (
     "Design, build and operate {role} systems. You will work with Python, FastAPI and "
     "PostgreSQL, own services end to end, and partner closely with product teams. "
@@ -173,10 +190,13 @@ def build_resume(user, filename, extracted_text, is_active, days_ago):
 
 def build_job(user, company, title, first_seen, trajectory):
     """Creates a Job plus the JobStatusEvent rows describing how it got there."""
+    location, salary = sample_location_and_salary(company, title)
     job = Job(
         user_id=user.id,
         company_name=company,
         job_title=title,
+        company_location=location,
+        salary=salary,
         job_description=DESCRIPTION.format(role=title.lower()),
         status=trajectory[-1].value,
         match_score=rng.randint(58, 98),
@@ -218,6 +238,13 @@ def build_job(user, company, title, first_seen, trajectory):
             job.interview_date = NOW + timedelta(days=rng.randint(1, 12), hours=rng.randint(0, 8))
         else:
             job.interview_date = interview_event.changed_at + timedelta(days=rng.randint(2, 7))
+
+    if JobStatus.APPLIED in trajectory:
+        applied_event = next(e for e in events if e.to_status == JobStatus.APPLIED.value)
+        job.applied_date = applied_event.changed_at
+    if JobStatus.OFFER in trajectory:
+        offer_event = next(e for e in events if e.to_status == JobStatus.OFFER.value)
+        job.offer_date = offer_event.changed_at
 
     return job, events
 

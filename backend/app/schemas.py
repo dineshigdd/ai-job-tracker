@@ -36,12 +36,16 @@ class JobBase(BaseModel):
     company_name: str
     job_title: str
     job_description: Optional[str] = None
+    company_location: Optional[str] = Field(default=None, max_length=255)
+    salary: Optional[str] = Field(default=None, max_length=100)
     # Typed as the enum so an unknown status is rejected with a 422 at the edge,
     # instead of silently creating a new bucket in the dashboard funnel
     status: JobStatus = JobStatus.APPLIED
     ai_cover_letter: Optional[str] = None
     match_score: Optional[int] = None
+    applied_date: Optional[datetime] = None
     interview_date: Optional[datetime] = None
+    offer_date: Optional[datetime] = None
 
 class JobCreate(JobBase):
     pass
@@ -60,10 +64,14 @@ class JobUpdate(BaseModel):
     company_name: Optional[str] = None
     job_title: Optional[str] = None
     job_description: Optional[str] = None
+    company_location: Optional[str] = Field(default=None, max_length=255)
+    salary: Optional[str] = Field(default=None, max_length=100)
     status: Optional[JobStatus] = None
     ai_cover_letter: Optional[str] = None
     match_score: Optional[int] = None
+    applied_date: Optional[datetime] = None
     interview_date: Optional[datetime] = None
+    offer_date: Optional[datetime] = None
 
 class JobResponse(JobBase):
     id: UUID

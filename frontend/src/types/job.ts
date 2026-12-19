@@ -33,10 +33,14 @@ export interface JobCreate {
   company_name: string;
   job_title: string;
   job_description?: string | null;
+  company_location?: string | null;
+  salary?: string | null;
   status?: JobStatus;
   ai_cover_letter?: string | null;
   match_score?: number | null;
+  applied_date?: string | null; // ISO DateTime string
   interview_date?: string | null; // ISO DateTime string
+  offer_date?: string | null; // ISO DateTime string
 }
 
 // Matches Python `JobUpdate`
@@ -44,10 +48,14 @@ export interface JobUpdate {
   company_name?: string | null;
   job_title?: string | null;
   job_description?: string | null;
+  company_location?: string | null;
+  salary?: string | null;
   status?: JobStatus | null;
   ai_cover_letter?: string | null;
   match_score?: number | null;
+  applied_date?: string | null; // ISO DateTime string
   interview_date?: string | null; // ISO DateTime string
+  offer_date?: string | null; // ISO DateTime string
 }
 
 // Matches Python `JobResponse`
@@ -57,10 +65,14 @@ export interface JobResponse {
   company_name: string;
   job_title: string;
   job_description: string | null;
+  company_location: string | null;
+  salary: string | null;
   status: JobStatus;
   ai_cover_letter: string | null;
   match_score: number | null;
+  applied_date: string | null; // ISO DateTime string
   interview_date: string | null; // ISO DateTime string
+  offer_date: string | null; // ISO DateTime string
   cover_letter_generated_at: string | null; // ISO DateTime string
   created_at: string; // ISO DateTime string
   updated_at: string; // ISO DateTime string
