@@ -72,6 +72,9 @@ class Job(Base):
     company_name = Column(String, nullable=False)
     job_title = Column(String, nullable=False)
     job_description = Column(Text, nullable=True)
+    company_location = Column(String(255), nullable=True)
+    # Free text on purpose: postings give ranges, currencies and units ("$120k-$150k", "£60/hr")
+    salary = Column(String(100), nullable=True)
     status = Column(
         String(50),
         nullable=False,
@@ -86,8 +89,11 @@ class Job(Base):
     cover_letter_generated_at = Column(DateTime(timezone=True), nullable=True)
     match_score = Column(Integer, nullable=True)
 
+    # Status-specific dates. Only meaningful once the job reached that stage
+    applied_date = Column(DateTime(timezone=True), nullable=True)
     # Scheduled interview, used for the "upcoming interviews" highlight
     interview_date = Column(DateTime(timezone=True), nullable=True)
+    offer_date = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
