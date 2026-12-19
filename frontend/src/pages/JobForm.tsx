@@ -8,7 +8,11 @@ interface FormState {
   job_title: string;
   job_description: string;
   status: JobStatus;
+  company_location: string;
+  salary: string;
+  applied_date: string;
   interview_date: string;
+  offer_date: string;
 }
 
 const JobForm: React.FC = () => {
@@ -20,8 +24,12 @@ const JobForm: React.FC = () => {
     company_name: "",
     job_title: "",
     job_description: "",
+    company_location: "",
+    salary: "",
     status: "Applied",
+    applied_date: "",
     interview_date: "",
+    offer_date: "",
   });
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -39,9 +47,17 @@ const JobForm: React.FC = () => {
           company_name: job.company_name || "",
           job_title: job.job_title || "",
           job_description: job.job_description || "",
+          company_location: job.company_location || "",
+          salary: job.salary || "",
           status: job.status || "Applied",
+          applied_date: job.applied_date
+            ? new Date(job.applied_date).toISOString().slice(0, 16)
+            : "",
           interview_date: job.interview_date
             ? new Date(job.interview_date).toISOString().slice(0, 16)
+            : "",
+          offer_date: job.offer_date
+            ? new Date(job.offer_date).toISOString().slice(0, 16)
             : "",
         });
       } catch (error) {
@@ -74,9 +90,10 @@ const JobForm: React.FC = () => {
 
     // Format fields according to API schemas
     const finalStatus = targetStatus || formData.status;
-    const formattedInterviewDate = formData.interview_date
-      ? new Date(formData.interview_date).toISOString()
-      : null;
+    const toIso = (v: string) => (v ? new Date(v).toISOString() : null);
+    const formattedAppliedDate = toIso(formData.applied_date);
+    const formattedInterviewDate = toIso(formData.interview_date);
+    const formattedOfferDate = toIso(formData.offer_date);
 
     try {
       if (isEditMode && id) {
@@ -85,8 +102,12 @@ const JobForm: React.FC = () => {
           company_name: formData.company_name,
           job_title: formData.job_title,
           job_description: formData.job_description || null,
+          company_location: formData.company_location.trim() || null,
+          salary: formData.salary.trim() || null,
           status: finalStatus,
+          applied_date: formattedAppliedDate,
           interview_date: formattedInterviewDate,
+          offer_date: formattedOfferDate,
         };
         await JobAPI.updateJobApplication(id, updatePayload);
       } else {
@@ -95,8 +116,12 @@ const JobForm: React.FC = () => {
           company_name: formData.company_name,
           job_title: formData.job_title,
           job_description: formData.job_description || null,
+          company_location: formData.company_location.trim() || null,
+          salary: formData.salary.trim() || null,
           status: finalStatus,
+          applied_date: formattedAppliedDate,
           interview_date: formattedInterviewDate,
+          offer_date: formattedOfferDate,
         };
         await JobAPI.createJobApplication(createPayload);
       }
@@ -185,6 +210,38 @@ const JobForm: React.FC = () => {
               className="w-full px-3 py-2 text-sm bg-emerald-50/40 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 resize-y"
             />
           </div>
+
+          {/* Company Location & Salary */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Company Location (Optional)
+              </label>
+              <input
+                type="text"
+                name="company_location"
+                value={formData.company_location}
+                onChange={handleChange}
+                placeholder="Mountain View, CA"
+                maxLength={255}
+                className="w-full px-3 py-2 text-sm bg-emerald-50/40 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Salary (Optional)
+              </label>
+              <input
+                type="text"
+                name="salary"
+                value={formData.salary}
+                onChange={handleChange}
+                placeholder="$120k - $150k"
+                maxLength={100}
+                className="w-full px-3 py-2 text-sm bg-emerald-50/40 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Application Details Card */}
@@ -213,19 +270,49 @@ const JobForm: React.FC = () => {
               </select>
             </div>
 
-            {/* Interview Date */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Interview Date (Optional)
-              </label>
-              <input
-                type="datetime-local"
-                name="interview_date"
-                value={formData.interview_date}
-                onChange={handleChange}
-                className="w-full px-3 py-2 text-sm bg-emerald-50/40 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
-              />
-            </div>
+            {/* Status-specific dates */}
+            {(["Applied", "Interviewing", "Offer"] as JobStatus[]).includes(formData.status) && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Applied Date (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  name="applied_date"
+                  value={formData.applied_date}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 text-sm bg-emerald-50/40 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+                />
+              </div>
+            )}
+            {(["Interviewing", "Offer"] as JobStatus[]).includes(formData.status) && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Interview Date (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  name="interview_date"
+                  value={formData.interview_date}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 text-sm bg-emerald-50/40 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+                />
+              </div>
+            )}
+            {formData.status === "Offer" && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Offer Date (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  name="offer_date"
+                  value={formData.offer_date}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 text-sm bg-emerald-50/40 border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+                />
+              </div>
+            )}
           </div>
         </div>
 
