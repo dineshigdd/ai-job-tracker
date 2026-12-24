@@ -15,6 +15,26 @@ interface FormState {
   offer_date: string;
 }
 
+// <input type="datetime-local"> wants "YYYY-MM-DDTHH:mm" in the user's LOCAL time.
+// toISOString() is UTC, which shifts the shown time by the timezone offset (and
+// shifts it again on every save), so format from local components instead.
+const toLocalInput = (iso?: string | null): string => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+// Statuses for which each date is meaningful; also drives which inputs are shown.
+// Rejected keeps all three: an application can be turned down after any stage
+// (even an offer can be rescinded), and the dates already recorded must survive.
+const DATE_STATUSES: Record<"applied_date" | "interview_date" | "offer_date", JobStatus[]> = {
+  applied_date: ["Applied", "Interviewing", "Offer", "Rejected"],
+  interview_date: ["Interviewing", "Offer", "Rejected"],
+  offer_date: ["Offer", "Rejected"],
+};
+
 const JobForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -50,15 +70,9 @@ const JobForm: React.FC = () => {
           company_location: job.company_location || "",
           salary: job.salary || "",
           status: job.status || "Applied",
-          applied_date: job.applied_date
-            ? new Date(job.applied_date).toISOString().slice(0, 16)
-            : "",
-          interview_date: job.interview_date
-            ? new Date(job.interview_date).toISOString().slice(0, 16)
-            : "",
-          offer_date: job.offer_date
-            ? new Date(job.offer_date).toISOString().slice(0, 16)
-            : "",
+          applied_date: toLocalInput(job.applied_date),
+          interview_date: toLocalInput(job.interview_date),
+          offer_date: toLocalInput(job.offer_date),
         });
       } catch (error) {
         console.error("Failed to fetch job details:", error);
@@ -91,9 +105,18 @@ const JobForm: React.FC = () => {
     // Format fields according to API schemas
     const finalStatus = targetStatus || formData.status;
     const toIso = (v: string) => (v ? new Date(v).toISOString() : null);
-    const formattedAppliedDate = toIso(formData.applied_date);
-    const formattedInterviewDate = toIso(formData.interview_date);
-    const formattedOfferDate = toIso(formData.offer_date);
+    // Only send dates that apply to the status being saved. Otherwise a value typed
+    // under an earlier status (e.g. Offer, then switched back to Applied) would
+    // still be saved. null clears it on the server.
+    const formattedAppliedDate = DATE_STATUSES.applied_date.includes(finalStatus)
+      ? toIso(formData.applied_date)
+      : null;
+    const formattedInterviewDate = DATE_STATUSES.interview_date.includes(finalStatus)
+      ? toIso(formData.interview_date)
+      : null;
+    const formattedOfferDate = DATE_STATUSES.offer_date.includes(finalStatus)
+      ? toIso(formData.offer_date)
+      : null;
 
     try {
       if (isEditMode && id) {
@@ -271,7 +294,7 @@ const JobForm: React.FC = () => {
             </div>
 
             {/* Status-specific dates */}
-            {(["Applied", "Interviewing", "Offer"] as JobStatus[]).includes(formData.status) && (
+            {DATE_STATUSES.applied_date.includes(formData.status) && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Applied Date (Optional)
@@ -285,7 +308,7 @@ const JobForm: React.FC = () => {
                 />
               </div>
             )}
-            {(["Interviewing", "Offer"] as JobStatus[]).includes(formData.status) && (
+            {DATE_STATUSES.interview_date.includes(formData.status) && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Interview Date (Optional)
@@ -299,7 +322,7 @@ const JobForm: React.FC = () => {
                 />
               </div>
             )}
-            {formData.status === "Offer" && (
+            {DATE_STATUSES.offer_date.includes(formData.status) && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Offer Date (Optional)
