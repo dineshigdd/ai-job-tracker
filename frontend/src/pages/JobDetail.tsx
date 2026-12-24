@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import * as JobAPI from "../api/jobs";
-import { type JobResponse, type JobStatus, STATUS_ORDER } from '../types/job';
+import { type JobResponse, type JobStatus, type JobStatusEventResponse, STATUS_ORDER } from '../types/job';
 
 const JobDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +21,7 @@ const JobDetail: React.FC = () => {
       try {
         const data = await JobAPI.getJobApplicationById(id);        
         setJob(data);
+        console.log("Fetched job details:", data);
         setSelectedStatus(data.status);
       } catch (error) {
         console.error("Failed to load job details:", error);
@@ -79,6 +80,24 @@ const JobDetail: React.FC = () => {
     }
   };
 
+  // Show the real-world date the user entered for a stage when there is one;
+  // otherwise fall back to when the change was recorded (changed_at)
+  const formatEventDate = (event: JobStatusEventResponse) => {
+    const fmt = (d: string) => new Date(d).toLocaleDateString();
+    switch (event.to_status) {
+      case "Applied":
+        return fmt(job?.applied_date ?? event.changed_at);
+      case "Interviewing":
+        return job?.interview_date
+          ? `Interview ${fmt(job.interview_date)}`
+          : fmt(event.changed_at);
+      case "Offer":
+        return fmt(job?.offer_date ?? event.changed_at);
+      default:
+        return fmt(event.changed_at);
+    }
+  };
+
   // Helper to render Status History
   const renderStatusHistory = () => {
     if (!job?.status_events || job.status_events.length === 0) {
@@ -93,7 +112,7 @@ const JobDetail: React.FC = () => {
             <span className="font-semibold text-slate-800">{event.to_status}</span>
             <span className="text-slate-500">
               {" "}
-              ({new Date(event.changed_at).toLocaleDateString()})
+              ({formatEventDate(event)})
             </span>
           </React.Fragment>
         ))}
