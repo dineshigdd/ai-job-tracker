@@ -120,7 +120,7 @@ def create_job(
         job_id=new_job.id,
         user_id=current_user.id,
         from_status=None,
-        to_status=new_job.status
+        to_status=_status_value(new_job.status)
     )
     db.add(initial_event)
 
@@ -143,6 +143,13 @@ def get_job(
         
     return job
 
+def _status_value(status):
+    """Plain status string whether we were handed an Enum member or a str."""
+    if status is None:
+        return None
+    return status.value if hasattr(status, "value") else status
+
+
 @router.patch("/{job_id}", response_model=JobResponse)
 @router.put("/{job_id}", response_model=JobResponse)
 def update_job(
@@ -156,7 +163,7 @@ def update_job(
     if not job:
         raise HTTPException(status_code=404, detail="Job application not found")
 
-    previous_status = job.status
+    previous_status = _status_value(job.status)
 
     # Update only fields explicitly provided in the request
     update_data = job_update.model_dump(exclude_unset=True)
@@ -168,8 +175,9 @@ def update_job(
         db.add(JobStatusEvent(
             job_id=job.id,
             user_id=current_user.id,
-            from_status=str(previous_status) if previous_status else None,
-            to_status=str(job.status) if hasattr(job.status, "value") else job.status
+            # str() on a str-Enum gives "JobStatus.INTERVIEWING", not "Interviewing"
+            from_status=_status_value(previous_status),
+            to_status=_status_value(job.status),
         ))
 
     db.commit()
